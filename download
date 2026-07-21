@@ -1,0 +1,18 @@
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+*.swp
+
+# Dependências (caso o projeto passe a usar Node no futuro, ex: backend do SaaS)
+node_modules/
+dist/
+build/
+
+# Variáveis de ambiente (chaves de API, credenciais do futuro backend)
+.env
+.env.local
+.env.*.local

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyAFX — Gerenciador de Estudos para Concurseiros</title>
+<meta name="description" content="StudyAFX é um gerenciador de estudos de código aberto para concurseiros: ciclo de estudos, cronômetro, pomodoro, edital verticalizado e revisões programadas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ═══════════════════ APP ═══════════════════ -->
+<div class="app" id="appRoot">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo"><span>Study<em>AFX</em></span></div>
+    <div class="nav-section">
+      <div class="nav-label">Principal</div>
+      <div class="nav-item active" onclick="goPage('dashboard')"><span class="icon">🏠</span> Home</div>
+      <div class="nav-item" onclick="goPage('ciclo')"><span class="icon">🎯</span> Ciclo de Estudos</div>
+      <div class="nav-item" onclick="goPage('cronometro')"><span class="icon">⏱️</span> Cronômetro</div>
+    </div>
+    <div class="nav-section" style="margin-top:8px">
+      <div class="nav-label">Gestão</div>
+      <div class="nav-item" onclick="goPage('materias')"><span class="icon">📖</span> Matérias</div>
+      <div class="nav-item" onclick="goPage('edital')"><span class="icon">📄</span> Edital</div>
+      <div class="nav-item" onclick="goPage('revisoes')"><span class="icon">🧠</span> Revisões</div>
+      <div class="nav-item" onclick="goPage('historico')"><span class="icon">📈</span> Histórico</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">Home</div>
+      <div class="flex items-center gap-3">
+        <span class="text-sm text-muted" id="currentDate"></span>
+        <div class="flex items-center gap-2">
+          <span style="font-size:18px">🔥</span>
+          <span class="text-sm fw-bold" id="streakCount">0</span>
+          <span class="text-xs text-muted">dias seguidos</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ═══════════════════ DASHBOARD ═══════════════════ -->
+      <div class="page active" id="page-dashboard">
+        <div class="grid-4" id="statCards"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Horas por Matéria (últimos 7 dias)</div>
+            <div class="bar-wrap" id="barChart"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Meta Diária</div>
+            <div style="margin-bottom:16px">
+              <div class="flex justify-between mb-1">
+                <span class="text-sm">Hoje</span>
+                <span class="text-sm fw-bold text-accent" id="metaToday">0h / 4h</span>
+              </div>
+              <div class="progress-wrap"><div class="progress-bar" id="metaBar" style="width:0%;background:var(--accent)"></div></div>
+            </div>
+            <div class="card-title mt-3" style="margin-bottom:12px">Streak — últimos 30 dias</div>
+            <div class="streak-grid" id="streakGrid"></div>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="card">
+            <div class="flex justify-between items-center mb-3">
+              <div class="card-title" style="margin:0">Últimas Sessões</div>
+            </div>
+            <div id="recentSessions"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════ CICLO ═══════════════════ -->
+      <div class="page" id="page-ciclo">
+        <div class="grid-2">
+          <div class="card">
+            <div class="flex justify-between items-center mb-3">
+              <div class="card-title" style="margin:0">Ciclo Atual</div>
+              <button class="btn btn-primary btn-sm" onclick="resetCiclo()">🔄 Reiniciar Ciclo</button>
+            </div>
+            <div id="cicloList"></div>
+            <hr class="divider">
+            <div class="text-sm text-muted">Clique em uma matéria para marcá-la como concluída neste ciclo.</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Progresso do Ciclo</div>
+            <div style="margin-bottom:20px">
+              <div class="flex justify-between mb-1">
+                <span class="text-sm">Concluídas</span>
+                <span class="text-sm fw-bold" id="cicloProgress">0/0</span>
+              </div>
+              <div class="progress-wrap"><div class="progress-bar" id="cicloBar" style="width:0%;background:var(--accent)"></div></div>
+            </div>
+            <div class="card-title mt-3">Distribuição de Tempo</div>
+            <div id="cicloDistrib"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════ CRONÔMETRO ═══════════════════ -->
+      <div class="page" id="page-cronometro">
+        <div class="grid-2">
+          <div class="card" style="text-align:center">
+            <div class="card-title">⏱️ Cronômetro Livre</div>
+            <div class="form-group" style="max-width:280px;margin:0 auto 16px">
+              <label>Matéria</label>
+              <select id="timerMateria"></select>
+            </div>
+            <div class="grid-2" style="max-width:280px;margin:0 auto 16px;gap:10px">
+              <div class="form-group" style="margin-bottom:0">
+                <label>Horas</label>
+                <input type="number" id="timerHoras" value="1" min="0" max="12" oninput="previewTimer()">
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label>Minutos</label>
+                <input type="number" id="timerMinutos" value="0" min="0" max="59" oninput="previewTimer()">
+              </div>
+            </div>
+            <div class="timer-display" id="timerDisplay">01:00:00</div>
+            <div class="timer-controls">
+              <button class="btn btn-success" id="btnStart" onclick="timerStart()">▶ Iniciar</button>
+              <button class="btn btn-ghost" id="btnPause" onclick="timerPause()" style="display:none">⏸ Pausar</button>
+              <button class="btn btn-danger" id="btnStop" onclick="timerStop()" style="display:none">⏹ Encerrar</button>
+            </div>
+            <div class="text-sm text-muted" id="timerStatus"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Sessões de Hoje</div>
+            <div id="todaySessions"></div>
+          </div>
+        </div>
+
+        <!-- POMODORO -->
+        <div class="card mt-3">
+          <div class="flex justify-between items-center mb-3">
+            <div class="card-title" style="margin:0">⏲️ Pomodoro (opcional)</div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Duração de cada ciclo de estudo</label>
+              <div class="flex gap-2" id="pomoWorkChoices" style="flex-wrap:wrap"></div>
+            </div>
+            <div class="form-group">
+              <label>Intervalo de descanso</label>
+              <select id="pomoBreak">
+                <option value="5">5 min</option>
+                <option value="6">6 min</option>
+                <option value="7">7 min</option>
+                <option value="8">8 min</option>
+                <option value="9">9 min</option>
+                <option value="10">10 min</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Quantidade de ciclos</label>
+              <select id="pomoCyclesSelect">
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                <option value="4" selected>4</option><option value="5">5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="max-width:280px">
+            <label>Matéria</label>
+            <select id="pomoMateria"></select>
+          </div>
+          <div class="timer-display" id="pomoDisplay" style="font-size:48px;padding:16px 0">00:00</div>
+          <div class="text-sm text-muted" style="text-align:center;margin-bottom:16px" id="pomoStatus">Configure e inicie quando quiser.</div>
+          <div class="timer-controls">
+            <button class="btn btn-success" id="pomoBtnStart" onclick="pomoStart()">▶ Iniciar Pomodoro</button>
+            <button class="btn btn-ghost" id="pomoBtnPause" onclick="pomoPause()" style="display:none">⏸ Pausar</button>
+            <button class="btn btn-danger" id="pomoBtnStop" onclick="pomoStop()" style="display:none">⏹ Encerrar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════ MATÉRIAS ═══════════════════ -->
+      <div class="page" id="page-materias">
+        <div class="grid-2">
+          <div class="card">
+            <div class="flex justify-between items-center mb-3">
+              <div class="card-title" style="margin:0">Suas Matérias</div>
+              <button class="btn btn-primary btn-sm" onclick="openModal('modalMateria')">+ Nova Matéria</button>
+            </div>
+            <div id="materiasList"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Visão Geral</div>
+            <div id="materiasOverview"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════ EDITAL ═══════════════════ -->
+      <div class="page" id="page-edital">
+        <div class="card mb-3">
+          <div class="card-title">➕ Novo Edital</div>
+          <div class="flex items-center gap-3 mb-3">
+            <div class="edital-logo-upload" id="editalLogoPreviewWrap" onclick="document.getElementById('editalLogoInput').click()">
+              <img id="editalLogoPreviewImg" style="display:none">
+              <span id="editalLogoPlaceholder" style="font-size:20px;color:var(--text3)">＋</span>
+            </div>
+            <div style="flex:1">
+              <div class="text-sm">Brasão / logo do órgão</div>
+              <div class="text-xs text-muted">Opcional — ex: logo da PRF, PF, INSS...</div>
+            </div>
+            <input type="file" accept="image/*" id="editalLogoInput" style="display:none" onchange="handleEditalLogoSelect(event)">
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Nome do Concurso</label><input type="text" id="editalNome" placeholder="Ex: PRF"></div>
+            <div class="form-group"><label>Data da Prova</label><input type="date" id="editalData"></div>
+          </div>
+          <button class="btn btn-primary" onclick="addEdital()">Criar Edital</button>
+        </div>
+        <div id="editaisList"></div>
+      </div>
+
+      <!-- ═══════════════════ REVISÕES ═══════════════════ -->
+      <div class="page" id="page-revisoes">
+        <div class="card mb-3">
+          <div class="card-title">🧠 Programar Revisão</div>
+          <div class="form-group">
+            <label>Matéria a revisar</label>
+            <input type="text" id="revSubject" list="materiasDatalist" placeholder="Clique para escolher uma matéria já cadastrada ou digite uma nova" autocomplete="off">
+            <datalist id="materiasDatalist"></datalist>
+          </div>
+          <div class="grid-3" style="gap:10px">
+            <div class="form-group" style="margin-bottom:0">
+              <label>Horas</label>
+              <input type="number" id="revHoras" value="0" min="0" max="12">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>Minutos</label>
+              <input type="number" id="revMinutos" value="25" min="0" max="59">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>Data (opcional)</label>
+              <input type="date" id="revData">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="programarRevisao()">📌 Programar Revisão</button>
+        </div>
+
+        <div class="card mb-3" id="revActiveCard" style="display:none">
+          <div class="card-title">Revisão em Andamento — <span id="revActiveSubject"></span></div>
+          <div class="progress-wrap rev-progress-big"><div class="progress-bar" id="revProgressBar" style="width:0%;background:var(--accent)"></div></div>
+          <div class="rev-time-row">
+            <span id="revElapsedLabel">00:00:00</span>
+            <span id="revTotalLabel">00:00:00</span>
+          </div>
+          <div class="timer-controls">
+            <button class="btn btn-ghost" id="revBtnPause" onclick="revPauseActive()">⏸ Pausar</button>
+            <button class="btn btn-danger" id="revBtnStop" onclick="revStopActive()">⏹ Encerrar</button>
+          </div>
+          <div class="text-sm text-muted" id="revActiveStatus" style="text-align:center">Revisando...</div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="flex justify-between items-center mb-3">
+            <div class="card-title" style="margin:0">📌 Revisões Programadas</div>
+            <span class="text-sm text-muted" id="revScheduledCount"></span>
+          </div>
+          <div id="revScheduledList"></div>
+        </div>
+
+        <div class="card">
+          <div class="flex justify-between items-center mb-3">
+            <div class="card-title" style="margin:0">Revisões Concluídas</div>
+            <span class="text-sm text-muted" id="revTotalCount"></span>
+          </div>
+          <div id="revHistorico"></div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════ HISTÓRICO ═══════════════════ -->
+      <div class="page" id="page-historico">
+        <div class="card mb-3">
+          <div class="card-title">📈 Total do Mês por Matéria</div>
+          <div class="donut-wrap">
+            <div class="donut" id="donutChart">
+              <div class="donut-center" id="donutCenter"></div>
+            </div>
+            <div class="donut-legend" id="donutLegend"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="flex justify-between items-center mb-3">
+            <div class="card-title" style="margin:0">Todas as Sessões</div>
+            <span class="text-sm text-muted" id="totalSessions"></span>
+          </div>
+          <div id="allSessions"></div>
+        </div>
+      </div>
+
+    </div><!-- content -->
+  </main>
+</div>
+
+<!-- MODAL MATÉRIA -->
+<div class="modal-overlay" id="modalMateria">
+  <div class="modal">
+    <div class="modal-title">➕ Nova Matéria</div>
+    <div class="form-group">
+      <label>Nome da Matéria</label>
+      <input type="text" id="novaMateriaNome" placeholder="Ex: Direito Administrativo">
+    </div>
+    <div class="form-group">
+      <label>Área</label>
+      <select id="novaMateriaArea">
+        <option value="juridica">Jurídica</option>
+        <option value="exatas">Exatas / Matemática</option>
+        <option value="humanas">Humanas</option>
+        <option value="linguagens">Linguagens / Português</option>
+        <option value="informatica">Informática</option>
+        <option value="outras">Outras</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Meta semanal (horas)</label>
+      <input type="number" id="novaMateriaGoal" value="5" min="1" max="80">
+    </div>
+    <div class="form-group">
+      <label>Cor</label>
+      <div class="flex gap-2 mt-1" id="colorPicker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modalMateria')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addMateria()">Salvar Matéria</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!--
+  StudyAFX — scripts carregados na ordem de dependência.
+  Cada arquivo corresponde a um módulo/domínio da aplicação,
+  o que facilita localizar e evoluir cada funcionalidade
+  (veja README.md para mais detalhes sobre a arquitetura).
+-->
+<script src="js/storage.js"></script>
+<script src="js/state.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/ciclo.js"></script>
+<script src="js/cronometro.js"></script>
+<script src="js/materias.js"></script>
+<script src="js/edital.js"></script>
+<script src="js/revisoes.js"></script>
+<script src="js/historico.js"></script>
+<script src="js/streak.js"></script>
+<script src="js/modals.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
